@@ -30,15 +30,14 @@ async function reload(){
  selected=events.some(e=>e.folio===selected)?selected:events[0]?.folio||'';selector.value=selected;
  await loadPasses();
 }
-async function loadPasses(){
+async function loadPasses(quiet=false){
  if(!sb)return;const ticket=++seq;
- active=events.find(e=>e.folio===selected);fillEvent(active);
- $('workspace').hidden=!active;passes=[];render();
+ active=events.find(e=>e.folio===selected);if(!quiet){fillEvent(active);$('workspace').hidden=!active;passes=[];render();}
  if(!active)return;
  $('sampleEvent').textContent=active.event_name;
  const mono=document.querySelector<HTMLElement>('.sample .mono');if(mono)mono.textContent=active.folio==='C-26'?'K & J':'CAZAMI';
  const rows:Pass[]=[];for(let start=0;;start+=500){const {data,error}=await sb.from('cazami_rsvp_passes').select('id,folio,pass_number,guest_name,capacity,confirmed,confirmed_at,token,active').eq('folio',selected).order('pass_number').range(start,start+499);if(ticket!==seq)return;if(error)throw error;rows.push(...(data||[]) as Pass[]);if(!data||data.length<500)break;}
- if(ticket!==seq)return;passes=rows;render();
+ if(ticket!==seq)return;if(quiet&&JSON.stringify(rows)===JSON.stringify(passes))return;passes=rows;render();
 }
 function counts(){const a=passes.filter(p=>p.active);return {passes:a.length,capacity:a.reduce((n,p)=>n+p.capacity,0),confirmed:a.reduce((n,p)=>n+(p.confirmed??0),0),pending:a.filter(p=>p.confirmed===null).length};}
 function render(){const c=counts();$('passesTotal').textContent=String(c.passes);$('capacityTotal').textContent=String(c.capacity);$('confirmedTotal').textContent=String(c.confirmed);$('pendingTotal').textContent=String(c.pending);
@@ -59,4 +58,4 @@ create.addEventListener('submit',async e=>{e.preventDefault();if(!sb||!active)re
 $('search').addEventListener('input',render);$('filter').addEventListener('change',render);
 $('list').addEventListener('click',async ev=>{const b=(ev.target as HTMLElement).closest<HTMLButtonElement>('[data-act]'),p=passes.find(x=>x.id===b?.dataset.id);if(!b||!p||!p.active)return;await guard(async()=>{switch(b.dataset.act){case 'open':window.open(link(p),'_blank','noopener,noreferrer');break;case 'copy':await navigator.clipboard.writeText(link(p));note('Liga copiada.');break;case 'share':if(navigator.share){try{await navigator.share({title:active?.event_name,text:message(p).replace(link(p),''),url:link(p)});note('Pase compartido.');}catch(e){if((e as Error).name!=='AbortError')throw e;}}else{await navigator.clipboard.writeText(message(p));note('Mensaje y liga copiados. Puedes pegarlos donde quieras.');}break;case 'cancel':if(!sb||!confirm('¿Cancelar este pase? Su liga dejará de funcionar.'))return;{const {error}=await sb.from('cazami_rsvp_passes').update({active:false}).eq('id',p.id);if(error)throw error;await loadPasses();note('Pase cancelado.');}break;}})();});
 $('preview').addEventListener('click',preview);$('pdf').addEventListener('click',()=>downloadPDF(reportData()));$('excel').addEventListener('click',()=>downloadExcel(reportData()));$('closeReport').addEventListener('click',()=>$<HTMLDialogElement>('report').close());$('printReport').addEventListener('click',()=>window.print());
-void guard(async()=>{if(await authorize()){await reload();window.addEventListener('focus',()=>{if(active)void guard(loadPasses)();});}})();
+void guard(async()=>{if(await authorize()){await reload();const sync=()=>{if(active&&!document.hidden)void guard(()=>loadPasses(true))();};window.addEventListener('focus',sync);window.setInterval(sync,15000);}})();
