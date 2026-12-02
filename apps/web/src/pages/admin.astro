@@ -44,6 +44,7 @@ const brandName = import.meta.env.PUBLIC_APP_NAME || 'CAZAMI Access';
       <div class="sidebar-label">CONTROL CENTER</div>
       <nav aria-label="Secciones" class="sidebar-nav">
         <button class="nav-link active" data-tab="events"><span class="nav-symbol">▦</span> Mis fiestas</button>
+        <a class="nav-link" href="/generador" style="text-decoration:none"><span class="nav-symbol">▤</span> Generador de pases</a>
         <button class="nav-link" data-tab="history"><span class="nav-symbol">◷</span> Historial</button>
         <button class="nav-link" data-tab="settings"><span class="nav-symbol">⚙</span> Mi cuenta</button>
       </nav>
@@ -101,7 +102,7 @@ const brandName = import.meta.env.PUBLIC_APP_NAME || 'CAZAMI Access';
         </section>
       </div>
     </div>
-    <nav class="bottom-nav" aria-label="Navegación móvil"><button data-tab="events" class="active"><span>▦</span>Fiestas</button><button data-tab="history"><span>◷</span>Historial</button><button data-tab="settings"><span>⚙</span>Cuenta</button></nav>
+    <nav class="bottom-nav" aria-label="Navegación móvil"><button data-tab="events" class="active"><span>▦</span>Fiestas</button><a href="/generador" style="display:grid;justify-items:center;align-content:center;gap:3px;text-decoration:none;color:inherit;font-size:11px"><span>▤</span>Pases</a><button data-tab="history"><span>◷</span>Historial</button><button data-tab="settings"><span>⚙</span>Cuenta</button></nav>
   </div>
 
   <dialog id="editDialog" class="edit-dialog">
