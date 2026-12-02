@@ -29,7 +29,7 @@ async function reload(){
  const {data,error}=await sb.from('cazami_rsvp_events').select('folio,event_name,event_date,venue,invitation_url,preview_url').order('event_date',{ascending:false});
  if(error)throw error;events=(data||[]) as Event[];
  selector.replaceChildren();for(const e of events){const o=new Option(e.folio+' · '+e.event_name,e.folio);selector.add(o);}
- selected=events.some(e=>e.folio===selected)?selected:events[0]?.folio||'';selector.value=selected;
+ selected=events.some(e=>e.folio==='C-26')?'C-26':'';selector.value=selected;if(!selected)note('El evento C-26 no está disponible.');
  await loadPasses();
 }
 async function loadPasses(quiet=false){
