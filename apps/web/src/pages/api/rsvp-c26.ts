@@ -1,22 +1,36 @@
 import type {APIRoute} from 'astro';
 import {createClient} from '@supabase/supabase-js';
-import {createHash,timingSafeEqual} from 'node:crypto';
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 export const prerender=false;
 const folio='C-26';
-const accessHash='dd9d16476a1afcc6ee9e4b5c3f6dbe16fe20639bf68a52e92925a26c97e1d7fc';
+const same=(a:string,b:string)=>timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
 const columns='id,folio,pass_number,guest_name,capacity,confirmed,confirmed_at,token,active,photo_choice';
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 export const POST:APIRoute=async({request,url})=>{
  const origin=request.headers.get('origin');
  if(origin&&origin!==url.origin)return json({error:'Origen no autorizado.'},403);
- const token=request.headers.get('x-event-access')||'';
- if(!/^[A-Za-z0-9_-]{43}$/.test(token)||!timingSafeEqual(createHash('sha256').update(token).digest(),Buffer.from(accessHash,'hex')))return json({error:'Enlace privado no autorizado.'},401);
  const dbUrl=import.meta.env.PUBLIC_SUPABASE_URL,key=import.meta.env.SUPABASE_SECRET_KEY;
  if(!dbUrl||!key)return json({error:'Servicio no configurado.'},503);
  const db=createClient(dbUrl,key,{auth:{persistSession:false,autoRefreshToken:false}});
  try{
   const body=await request.json();
   if(!body||typeof body!=='object')return json({error:'Solicitud inválida.'},400);
+  const pin=import.meta.env.CAZAMI_C26_PIN||process.env.CAZAMI_C26_PIN;
+  if(!pin)return json({error:'Acceso del evento no configurado.'},503);
+  const sign=(value:string)=>createHmac('sha256',key).update('C-26:'+pin+':'+value).digest('base64url');
+  if(body.action==='login'){
+   const ip=(request.headers.get('x-vercel-forwarded-for')||request.headers.get('x-real-ip')||'unknown').split(',')[0].trim();
+   const bucket=createHash('sha256').update(ip).digest('hex');
+   const limit=await db.rpc('cazami_c26_login_attempt',{p_bucket:bucket});
+   if(limit.error)return json({error:'No se pudo verificar el acceso.'},503);
+   if(limit.data!==true)return json({error:'Demasiados intentos. Intenta en 15 minutos.'},429);
+   if(typeof body.username!=='string'||typeof body.password!=='string'||body.username.trim().toUpperCase()!=='C-26'||!same(body.password,pin))return json({error:'Usuario o contraseña incorrectos.'},401);
+   const expiry=String(Date.now()+7*24*60*60*1000);
+   return json({data:expiry+'.'+sign(expiry)});
+  }
+  const token=request.headers.get('x-event-access')||'';
+  const parts=token.split('.');
+  if(parts.length!==2||!/^\d{13}$/.test(parts[0])||Number(parts[0])<Date.now()||!same(parts[1],sign(parts[0])))return json({error:'Sesión del evento vencida o no autorizada.'},401);
   let result;
   switch(body.action){
    case 'authorize':return json({data:true});
