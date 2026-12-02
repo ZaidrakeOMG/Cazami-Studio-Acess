@@ -7,12 +7,12 @@ const sb=url&&key?createClient(url,key,{auth:{autoRefreshToken:true,persistSessi
 type Event={folio:string,event_name:string,event_date:string,venue:string,invitation_url:string|null,preview_url:string|null};
 type Pass={id:string,folio:string,pass_number:number,guest_name:string,capacity:number,confirmed:number|null,confirmed_at:string|null,token:string,active:boolean,photo_choice:1|2};
 const selected='C-26';
-const params=new URLSearchParams(location.hash.slice(1));
-let privateAccess=params.get('acceso')||'';
-try{if(privateAccess&&/^[A-Za-z0-9_-]{43}$/.test(privateAccess)){sessionStorage.setItem('cazami_c26_access',privateAccess);history.replaceState(null,'',location.pathname+location.search);}else if(!privateAccess)privateAccess=sessionStorage.getItem('cazami_c26_access')||'';}catch{}
+let privateAccess='';
+try{privateAccess=localStorage.getItem('cazami_c26_session')||'';}catch{}
+function clearPrivateAccess(){privateAccess='';try{localStorage.removeItem('cazami_c26_session');}catch{}}
 async function privateRequest(action:string,fields:Record<string,unknown>={}){
  const res=await fetch('/api/rsvp-c26',{method:'POST',headers:{'Content-Type':'application/json','X-Event-Access':privateAccess},body:JSON.stringify({action,...fields}),cache:'no-store'});
- const json=await res.json();if(!res.ok||json.error)throw Error(json.error||'No se pudo acceder al evento.');return {data:json.data,error:null};
+ const json=await res.json();if(!res.ok||json.error){if(res.status===401&&action!=='login'){clearPrivateAccess();$('workspace').hidden=true;$('panel').hidden=true;$('gate').hidden=false;$('gateMessage').textContent='Tu sesión venció. Inicia sesión nuevamente.';}throw Error(json.error||'No se pudo acceder al evento.');}return {data:json.data,error:null};
 }
 let passes:Pass[]=[],active:Event|undefined,seq=0;
 const create=$<HTMLFormElement>('create');
@@ -30,10 +30,10 @@ async function sharePass(p:Pass){if(!p.active)return;await preparePassShare({pas
 function showLatest(p:Pass){const box=document.getElementById('createdPass');if(!box)return;$('createdGuest').textContent=p.guest_name+' · '+p.capacity+' lugares';box.hidden=false;}
 document.getElementById('createdPass')?.addEventListener('click',ev=>{const b=(ev.target as HTMLElement).closest<HTMLButtonElement>('[data-created]');const p=latestPass;if(!b||!p)return;void guard(async()=>{switch(b.dataset.created){case 'open':window.open(link(p),'_blank','noopener,noreferrer');break;case 'share':await sharePass(p);break;case 'later':$('createdPass').hidden=true;note('Pase guardado. Puedes compartirlo después desde Pases generados.');break;}})();});
 async function authorize(){
- if(privateAccess){try{await privateRequest('authorize');$('gate').hidden=true;$('panel').hidden=false;return true;}catch{$('gateMessage').textContent='El enlace privado no está disponible. Solicita el enlace correcto.';return false;}}
+ if(privateAccess){try{await privateRequest('authorize');$('gate').hidden=true;$('panel').hidden=false;return true;}catch{clearPrivateAccess();$('gateMessage').textContent='Inicia sesión con tu usuario del evento.';}}
  if(!sb){$('gateMessage').textContent='Servicio no configurado.';return false;}
  const {data:{session}}=await sb.auth.getSession();
- if(!session){$('gateMessage').textContent='Inicia sesión para administrar los pases.';return false;}
+ if(!session){$('gateMessage').textContent='Inicia sesión con tu usuario del evento.';return false;}
  const {data,error}=await sb.rpc('cazami_am_i_admin');
  if(error||data!==true){$('gateMessage').textContent='Esta cuenta no está autorizada.';return false;}
  $('gate').hidden=true;$('panel').hidden=false;return true;
@@ -88,4 +88,9 @@ $('closeReport').addEventListener('click',()=>$<HTMLDialogElement>('report').clo
 $('report').addEventListener('close',clearReport);
 $('printReport').addEventListener('click',()=>{if(reportSnapshot)downloadPDF(reportSnapshot);});
 bindPassShare();
-void guard(async()=>{if(await authorize()){preloadShareCovers();await reload();const sync=()=>{if(active&&!document.hidden)void guard(()=>loadPasses(true))();};window.addEventListener('focus',sync);window.setInterval(sync,15000);}})();
+let started=false;
+async function startWorkspace(){ $('gate').hidden=true;$('panel').hidden=false;preloadShareCovers();await reload();if(!started){started=true;const sync=()=>{if(active&&!document.hidden&&!$('workspace').hidden)void guard(()=>loadPasses(true))();};window.addEventListener('focus',sync);window.setInterval(sync,15000);}}
+const login=document.getElementById('eventLogin') as HTMLFormElement;
+login?.addEventListener('submit',async e=>{e.preventDefault();const button=login.querySelector('button')!;button.disabled=true;$('gateMessage').textContent='Verificando acceso…';try{const {data}=await privateRequest('login',{username:val(login,'username'),password:val(login,'password')});if(typeof data!=='string')throw Error('Respuesta inválida.');privateAccess=data;try{localStorage.setItem('cazami_c26_session',data);}catch{}login.reset();await startWorkspace();}catch(e){$('gateMessage').textContent=e instanceof Error?e.message:'No se pudo iniciar sesión.';}finally{button.disabled=false;}});
+document.getElementById('eventLogout')?.addEventListener('click',async()=>{if(!privateAccess&&sb)await sb.auth.signOut();clearPrivateAccess();active=undefined;passes=[];latestPass=undefined;++seq;location.reload();});
+void guard(async()=>{if(await authorize())await startWorkspace();})();
