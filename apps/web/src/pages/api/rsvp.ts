@@ -1,0 +1,19 @@
+import type { APIRoute } from 'astro';
+import { createClient } from '@supabase/supabase-js';
+export const prerender=false;
+const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Robots-Tag':'noindex,nofollow'}});
+export const POST:APIRoute=async({request})=>{
+ if(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('content-type')?.split(';')[0]!=='application/json')return json({error:'Solicitud inválida'},403);
+ try{
+ const raw=await request.text();if(raw.length>1024)return json({error:'Solicitud demasiado grande'},413);
+ const {token,people}=JSON.parse(raw);
+ if(typeof token!=='string'||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)||!Number.isInteger(people)||people<0||people>1000)return json({error:'Cantidad inválida'},400);
+ const url=import.meta.env.PUBLIC_SUPABASE_URL,key=import.meta.env.SUPABASE_SECRET_KEY;
+ if(!url||!key)return json({error:'Servicio no configurado'},503);
+ const sb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data,error}=await sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people).select('confirmed,capacity').maybeSingle();
+ if(error)return json({error:'No se pudo guardar'},503);
+ if(!data)return json({error:'Pase inválido, cancelado o cantidad superior al cupo'},400);
+ return json(data);
+ }catch{return json({error:'No se pudo procesar la solicitud'},400)}
+};
