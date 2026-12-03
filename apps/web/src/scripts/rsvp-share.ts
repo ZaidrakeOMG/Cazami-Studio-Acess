@@ -6,7 +6,7 @@ const imageCache=new Map<number,Promise<HTMLImageElement>>();
 function cover(choice:number){
  const n=choice===2?2:1;
  let cached=imageCache.get(n);if(cached)return cached;
- const promise=new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se pudo cargar la fotografía del pase.'));img.src='/api/rsvp-cover?foto='+n;});
+ const promise=new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se pudo cargar la fotografía del pase.'));img.src='/c26/pareja-'+n+'.webp';});
  imageCache.set(n,promise);void promise.catch(()=>imageCache.delete(n));return promise;
 }
 export function preloadShareCovers(){void cover(1).catch(()=>{});void cover(2).catch(()=>{});}
