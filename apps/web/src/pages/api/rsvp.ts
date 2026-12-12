@@ -11,9 +11,11 @@ export const POST:APIRoute=async({request})=>{
  const url=import.meta.env.PUBLIC_SUPABASE_URL,key=import.meta.env.SUPABASE_SECRET_KEY;
  if(!url||!key)return json({error:'Servicio no configurado'},503);
  const sb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data,error}=await sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people).select('confirmed,capacity').maybeSingle();
+ let update=sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people);
+ if(Date.now()>=Date.parse('2027-01-11T06:00:00Z'))update=update.neq('folio','C-36');
+ const {data,error}=await update.select('confirmed,capacity').maybeSingle();
  if(error)return json({error:'No se pudo guardar'},503);
- if(!data)return json({error:'Pase inválido, cancelado o cantidad superior al cupo'},400);
+ if(!data)return json({error:'Pase inválido, cancelado, confirmaciones cerradas o cantidad superior al cupo'},400);
  return json(data);
  }catch{return json({error:'No se pudo procesar la solicitud'},400)}
 };
