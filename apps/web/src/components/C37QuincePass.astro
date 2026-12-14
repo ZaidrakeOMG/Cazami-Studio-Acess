@@ -1,11 +1,10 @@
 ---
 const {pass,event,token,photoChoice,date}=Astro.props;
-const assets='https://inv-boda-myr-c37.netlify.app/assets/';
 const selected=photoChoice===2?2:1;
 const number=String(pass.pass_number).padStart(3,'0');
 const confirmed=pass.confirmed;
 const closed=false;
-const invitation='https://inv-boda-myr-c37.netlify.app/';
+const invitation=event.invitation_url||'https://inv-yamille-xv-c37.netlify.app/';
 ---
 <article class="c37-ticket">
   <header class="edition"><span>YAMILLE LIMAS VILLEGAS</span><span>PASE {number}</span></header>
