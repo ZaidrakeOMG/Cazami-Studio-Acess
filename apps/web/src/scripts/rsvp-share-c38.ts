@@ -1,3 +1,4 @@
+import {c38Photo} from './c38-photo';
 type SharePass={id:string,guest_name:string,capacity:number,pass_number:number,photo_choice:1|2};
 type ShareInput={pass:SharePass,url:string,message:string};
 const byId=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -7,20 +8,27 @@ function fit(ctx:CanvasRenderingContext2D,text:string,max:number,start:number,mi
 function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){const lines:string[]=[];let line='';for(const char of text){if(line&&ctx.measureText(line+char).width>max){lines.push(line.trim());line='';}line+=char;}if(line.trim())lines.push(line.trim());return lines;}
 async function makeImage(input:ShareInput){
  const p=input.pass,canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1500;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo generar la imagen.');
- const W=1080,H=1500;ctx.fillStyle='#f8f7f2';ctx.fillRect(0,0,W,H);ctx.fillStyle='#171717';ctx.textAlign='center';ctx.textBaseline='middle';
+ const W=1080,H=1500;const paper=ctx.createLinearGradient(0,0,W,H);paper.addColorStop(0,'#fcfcfb');paper.addColorStop(1,'#e7e7e5');ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);ctx.fillStyle='#171717';ctx.textAlign='center';ctx.textBaseline='middle';
  const line=(y:number,w=3)=>{ctx.fillRect(65,y,950,w)};
  ctx.strokeStyle='#171717';ctx.lineWidth=3;ctx.strokeRect(27,27,1026,1446);ctx.strokeRect(38,38,1004,1424);
  ctx.font='22px Arial';ctx.fillText('EDICIÓN EXTRAORDINARIA  /  VOL. I  /  PASE '+String(p.pass_number).padStart(3,'0'),540,83);line(112,2);
  fit(ctx,'The Wedding Times',950,88,60,'Georgia');ctx.fillText('The Wedding Times',540,184);line(250,5);line(259,1);
  ctx.font='23px Arial';ctx.fillText('TORREÓN, COAHUILA  ·  SÁBADO, 13 DE MARZO DE 2027',540,295);line(325,2);
- ctx.font='bold 65px Georgia';ctx.fillText('¡NOS CASAMOS!',540,390);
- ctx.font='italic 101px Georgia';ctx.fillText('Teresa & Carlos',540,505);
- ctx.font='23px Arial';ctx.fillText('UNA HISTORIA DE AMOR · EL MOMENTO MÁS ESPERADO',540,583);line(625,5);line(635,1);
- ctx.font='24px Arial';ctx.fillText('PASE PERSONAL · RESERVADO PARA',540,695);
- fit(ctx,p.guest_name,900,64,32,'Georgia');const names=wrap(ctx,p.guest_name,900).slice(0,4);names.forEach((n,i)=>ctx.fillText(n,540,790+(i-(names.length-1)/2)*43));
- line(910,2);ctx.font='bold 150px Georgia';ctx.fillText(String(p.capacity),540,1011);ctx.font='26px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',540,1101);line(1140,3);
- ctx.font='30px Georgia';ctx.fillText('Confirma tu asistencia en tu pase digital',540,1206);ctx.font='23px Arial';ctx.fillText('CEREMONIA 18:00  ·  RECEPCIÓN 20:00',540,1262);ctx.fillText('VESTIMENTA FORMAL · ALL BLACK',540,1303);line(1352,2);
- ctx.font='20px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-38  ·  871 797 7576',540,1402);
+ ctx.font='bold 60px Georgia';ctx.fillText('¡NOS CASAMOS!',540,375);
+ ctx.font='italic 82px Georgia';ctx.fillText('Teresa & Carlos',540,460);line(515,3);
+ const photo=new Image();photo.src=c38Photo;await photo.decode();
+ ctx.drawImage(photo,65,540,365,400);ctx.strokeRect(65,540,365,400);
+ ctx.fillRect(451,540,2,400);ctx.textAlign='left';
+ ctx.font='bold 25px Arial';ctx.fillText('LA NOTICIA DEL AÑO',477,564);
+ ctx.font='italic 33px Georgia';wrap(ctx,'“Lo que Dios unió en amor, hoy lo convertimos en una promesa para toda la vida.”',525).forEach((n,i)=>ctx.fillText(n,477,617+i*40));
+ ctx.font='bold 36px Georgia';ctx.fillText('Itinerario',477,786);ctx.font='27px Georgia';ctx.fillText('18:00 hrs. · Ceremonia',477,835);ctx.fillText('20:00 hrs. · Recepción',477,880);
+ ctx.textAlign='center';ctx.font='bold 19px Arial';ctx.fillText('EL COMIENZO DE NUESTRA HISTORIA',247,960);
+ line(985,4);ctx.font='bold 29px Georgia';ctx.fillText('13 DE MARZO DE 2027 · TORREÓN, COAHUILA',540,1019);line(1050,2);
+ ctx.font='21px Arial';ctx.fillText('RESERVADO PARA · PASE PERSONAL',540,1086);
+ fit(ctx,p.guest_name,920,52,29,'Georgia');const names=wrap(ctx,p.guest_name,920).slice(0,4);names.forEach((n,i)=>ctx.fillText(n,540,1150+(i-(names.length-1)/2)*33));
+ ctx.font='bold 94px Georgia';ctx.fillText(String(p.capacity),540,1255);ctx.font='22px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',540,1320);
+ line(1350,3);ctx.font='24px Georgia';ctx.fillText('CONFIRMA TU ASISTENCIA · FORMAL ALL BLACK',540,1381);
+ ctx.font='20px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-38  ·  871 797 7576',540,1427);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/png'));
  return new File([blob],'pase-C38-'+String(p.pass_number).padStart(3,'0')+'.png',{type:'image/png'});
 }
