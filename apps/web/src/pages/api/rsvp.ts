@@ -12,7 +12,11 @@ export const POST:APIRoute=async({request})=>{
  if(!url||!key)return json({error:'Servicio no configurado'},503);
  const sb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  let update=sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people);
- if(Date.now()>=Date.parse('2027-01-11T06:00:00Z'))update=update.neq('folio','C-36');
+ const now=Date.now();
+ if(now>=Date.parse('2027-01-11T06:00:00Z'))update=update.neq('folio','C-36');
+ // Torreón (UTC-06): December 23 and 30 are inclusive.
+ if(now>=Date.parse('2026-12-31T06:00:00Z'))update=update.neq('folio','C-38');
+ else if(now>=Date.parse('2026-12-24T06:00:00Z'))update=update.or('folio.neq.C-38,confirmed.not.is.null');
  const {data,error}=await update.select('confirmed,capacity').maybeSingle();
  if(error)return json({error:'No se pudo guardar'},503);
  if(!data)return json({error:'Pase inválido, cancelado, confirmaciones cerradas o cantidad superior al cupo'},400);
