@@ -27,8 +27,8 @@ async function makeImage(input:ShareInput){
  ctx.font='21px Arial';ctx.fillText('RESERVADO PARA · PASE PERSONAL',540,1086);
  fit(ctx,p.guest_name,920,52,29,'Georgia');const names=wrap(ctx,p.guest_name,920).slice(0,4);names.forEach((n,i)=>ctx.fillText(n,540,1150+(i-(names.length-1)/2)*33));
  ctx.font='bold 94px Georgia';ctx.fillText(String(p.capacity),540,1255);ctx.font='22px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',540,1320);
- line(1350,3);ctx.font='24px Georgia';ctx.fillText('CONFIRMA TU ASISTENCIA · FORMAL ALL BLACK',540,1381);
- ctx.font='20px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-38  ·  871 797 7576',540,1427);
+ line(1350,3);ctx.font='bold 22px Georgia';ctx.fillText('CONFIRMA HASTA EL 23 DIC. 2026 · CAMBIOS HASTA EL 30 DIC. 2026',540,1376);ctx.font='20px Arial';ctx.fillText('VESTIMENTA FORMAL · ALL BLACK',540,1402);
+ ctx.font='20px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-38  ·  871 797 7576',540,1435);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/png'));
  return new File([blob],'pase-C38-'+String(p.pass_number).padStart(3,'0')+'.png',{type:'image/png'});
 }
