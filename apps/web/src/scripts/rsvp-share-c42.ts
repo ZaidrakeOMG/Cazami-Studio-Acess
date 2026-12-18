@@ -6,7 +6,7 @@ const imageCache=new Map<number,Promise<HTMLImageElement>>();
 function cover(choice:number){
  const n=choice===2?2:1;
  let cached=imageCache.get(n);if(cached)return cached;
- const promise=new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se pudo cargar la fotografía del pase.'));img.src='/api/c42-photo?foto='+n+'';});
+ const promise=new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se pudo cargar la fotografía del pase.'));img.src='/api/c42-photo?foto='+n+'&v=2';});
  imageCache.set(n,promise);void promise.catch(()=>imageCache.delete(n));return promise;
 }
 export function preloadShareCovers(){void cover(1).catch(()=>{});void cover(2).catch(()=>{});}
@@ -14,23 +14,27 @@ function fit(ctx:CanvasRenderingContext2D,text:string,max:number,start:number,mi
 function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){const lines:string[]=[];let line='';for(const word of text.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>max){lines.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>max){lines.push(line);line='';}line+=char;}line+=' ';}if(line.trim())lines.push(line.trim());return lines;}
 async function makeImage(input:ShareInput){
  const p=input.pass,img=await cover(p.photo_choice);
- const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1600;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo generar la imagen.');
- const W=1080,H=1600;ctx.fillStyle='#fff7f4';ctx.fillRect(0,0,W,H);
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#752e49';ctx.font='24px Arial';ctx.fillText('ABRIL DANNAE ROCHA TORRES   ·   PASE '+String(p.pass_number).padStart(3,'0'),540,38);
- const y=76,h=850,scale=Math.min(760/img.naturalWidth,650/img.naturalHeight),sw=img.naturalWidth*scale,sh=img.naturalHeight*scale;
- ctx.fillStyle='#f3d7df';ctx.fillRect(0,y,W,h);ctx.drawImage(img,(W-sw)/2,y+22,sw,sh);
- const shade=ctx.createLinearGradient(0,400,0,926);shade.addColorStop(0,'rgba(117,46,73,0)');shade.addColorStop(1,'rgba(117,46,73,.94)');ctx.fillStyle=shade;ctx.fillRect(0,y,W,h);
- ctx.strokeStyle='rgba(255,249,237,.8)';ctx.lineWidth=2;ctx.strokeRect(24,y+24,W-48,h-48);
- ctx.fillStyle='#fff1ec';ctx.font='24px Arial';ctx.fillText('MIS XV AÑOS · 06 / III / 2027',540,734);
- fit(ctx,'Abril Dannae',950,78,36,'Georgia');ctx.fillStyle='#fffaf7';ctx.fillText('Abril Dannae',540,808);ctx.font='27px Georgia';ctx.fillText('Una noche que guardaré para siempre.',540,875);
- ctx.strokeStyle='#be9966';ctx.lineWidth=2;ctx.strokeRect(28,950,1024,620);ctx.strokeRect(40,962,1000,596);
- ctx.fillStyle='#752e49';ctx.font='25px Arial';ctx.fillText('RESERVADO PARA',540,1007);
- fit(ctx,p.guest_name,900,58,34,'Georgia');const names=wrap(ctx,p.guest_name,900).slice(0,4);const gap=44;names.forEach((name,i)=>ctx.fillText(name,540,1060+(i-(names.length-1)/2)*gap));
- ctx.strokeStyle='#e1b9be';ctx.beginPath();ctx.moveTo(230,1150);ctx.lineTo(850,1150);ctx.stroke();
- ctx.fillStyle='#752e49';ctx.font='104px Georgia';ctx.fillText(String(p.capacity),540,1220);ctx.font='24px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',540,1285);
- ctx.fillStyle='#752e49';ctx.font='30px Georgia';ctx.fillText('Sábado 6 de marzo de 2027',540,1354);ctx.font='28px Georgia';ctx.fillText('Salón El Pedregal · León, Gto.',540,1399);
- ctx.font='22px Arial';ctx.fillText('CONFIRMA TU ASISTENCIA EN TU PASE DIGITAL',540,1467);
- ctx.fillStyle='#752e49';ctx.font='19px Arial';ctx.fillText('CAZAMI STUDIO · C-42',540,1528);
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1440;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo generar la imagen.');
+ const W=1080,H=1440,mid=W/2,wine='#752e49',ink='#49313e',gold='#b28a57',blush=p.photo_choice===2;
+ const paper=ctx.createRadialGradient(mid,650,100,mid,650,900);paper.addColorStop(0,'#fffdf8');paper.addColorStop(1,blush?'#f1d4df':'#f9e8e9');ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+ const flower=(x:number,y:number,size:number,rotation:number)=>{const ratio=Math.min(size/img.naturalWidth,size/img.naturalHeight),w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.globalAlpha=.8;ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();};
+ flower(125,130,340,0);flower(955,1310,340,Math.PI);
+ ctx.strokeStyle=gold;ctx.lineWidth=2.5;ctx.strokeRect(33,33,W-66,H-66);ctx.lineWidth=1;ctx.strokeRect(46,46,W-92,H-92);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const line=(y:number,half:number)=>{ctx.strokeStyle=gold;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(mid-half,y);ctx.lineTo(mid-17,y);ctx.moveTo(mid+17,y);ctx.lineTo(mid+half,y);ctx.stroke();ctx.fillStyle=gold;ctx.font='27px Georgia';ctx.fillText('✧',mid,y);};
+ ctx.fillStyle=wine;ctx.font='23px Arial';ctx.fillText('U N A   I N V I T A C I Ó N   E S P E C I A L',mid,115);
+ ctx.fillStyle=gold;ctx.font='112px Georgia';ctx.fillText('XV',mid,245);
+ ctx.fillStyle=ink;ctx.font='94px Georgia';ctx.fillText('Abril',mid,363);ctx.fillStyle=wine;ctx.font='italic 104px Georgia';ctx.fillText('Dannae',mid,461);
+ ctx.fillStyle=wine;ctx.font='24px Arial';ctx.fillText('0 6   ·   M A R Z O   ·   2 0 2 7',mid,548);line(605,250);
+ ctx.fillStyle=wine;ctx.font='22px Arial';ctx.fillText('R E S E R V A D O   P A R A',mid,662);
+ let nameSize=58;let names:string[]=[];do{ctx.font=nameSize+'px Georgia';names=wrap(ctx,p.guest_name,858);if(names.length<=3||nameSize<=30)break;nameSize-=2;}while(nameSize>=30);
+ ctx.fillStyle=ink;const gap=Math.min(nameSize+4,150/Math.max(1,names.length));names.forEach((name,i)=>ctx.fillText(name.trim(),mid,749+(i-(names.length-1)/2)*gap));
+ ctx.strokeStyle='#d8b5bb';ctx.lineWidth=1.5;ctx.strokeRect(156,852,768,203);
+ ctx.fillStyle=wine;ctx.font='104px Georgia';ctx.fillText(String(p.capacity),mid,931);ctx.font='22px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',mid,1014);
+ ctx.fillStyle=ink;ctx.font='32px Georgia';ctx.fillText('Sábado 6 de marzo de 2027',mid,1113);ctx.font='29px Georgia';ctx.fillText('Salón El Pedregal · León, Gto.',mid,1158);
+ ctx.fillStyle=wine;ctx.font='italic 30px Georgia';ctx.fillText('¡Me encantará celebrar contigo!',mid,1222);
+ ctx.font='19px Arial';ctx.fillText('CONFIRMA TU ASISTENCIA EN EL ENLACE',mid,1283);
+ ctx.fillStyle=wine;ctx.font='18px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-42  /  '+String(p.pass_number).padStart(3,'0'),mid,1370);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.92));
  return new File([blob],'pase-C42-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
 }
