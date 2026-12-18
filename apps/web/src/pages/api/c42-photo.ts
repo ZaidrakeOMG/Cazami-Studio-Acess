@@ -2,7 +2,7 @@ import type {APIRoute} from 'astro';
 export const prerender=false;
 export const GET:APIRoute=async({url})=>{
  const asset=url.searchParams.get('asset'),n=url.searchParams.get('foto');
- const name=asset==='seal'?'lirio-rosa.webp':asset==='rose'?'ref-8a7bc38b0ec323.webp':n==='1'?'quinceanera.webp':n==='2'?'ilustracion-rosa.webp':null;
+ const name=asset==='seal'?'lirio-rosa.webp':asset==='rose'?'ref-8a7bc38b0ec323.webp':n==='1'?'ref-8a7bc38b0ec323.webp':n==='2'?'ref-7801ae991ed0e9.webp':null;
  if(!name)return new Response('Recurso no disponible',{status:404});
  try{
   const upstream=await fetch('https://inv-abril-xv-c42.netlify.app/img/'+name,{redirect:'error',signal:AbortSignal.timeout(9000)});
