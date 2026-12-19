@@ -22,7 +22,7 @@ function note(t:string){$('notice').textContent=t;}
 function val(f:HTMLFormElement,name:string){return String(new FormData(f).get(name)||'').trim();}
 function esc(x:unknown){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c));}
 function status(p:Pass){return !p.active?'Cancelado':p.confirmed===null?'Sin respuesta':p.confirmed===0?'No asistirán':p.confirmed+' asistirán';}
-const photoUrl=(choice:number)=>'/api/c44-photo?foto='+(choice===2?2:1)+'&v=3';
+const photoUrl=(choice:number)=>'/api/c44-photo?foto='+(choice===2?2:1)+'&v=4';
 function link(p:Pass){const u=new URL('/pase/'+p.token,'https://cazami-studio-access.vercel.app');if(p.folio==='C-44')u.searchParams.set('foto',String(p.capacity===2?2:1));return u.href;}
 function updateSample(){const quince=active?.folio==='C-44';$('photoPicker').hidden=true;$('sampleHero').hidden=!quince;$('sampleMonogram').hidden=true;const mono=document.querySelector<HTMLElement>('.sample .mono');if(mono)mono.hidden=!!quince;const img=$<HTMLImageElement>('samplePhoto');const src=photoUrl(Number(val(create,'capacity')));if(quince&&img.getAttribute('src')!==src)img.src=src;}
 function message(p:Pass){return 'Tenemos una invitación especial para '+p.guest_name+' · '+active?.event_name+'. Tu pase reserva '+p.capacity+' '+(p.capacity===1?'lugar':'lugares')+'. Fecha límite de confirmación: 5 de enero de 2027. Confirma o actualiza tu asistencia en este enlace: '+link(p);}
