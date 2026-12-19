@@ -14,12 +14,34 @@ function fit(ctx:CanvasRenderingContext2D,text:string,max:number,start:number,mi
 function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){const lines:string[]=[];let line='';for(const word of text.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>max){lines.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>max){lines.push(line);line='';}line+=char;}line+=' ';}if(line.trim())lines.push(line.trim());return lines;}
 async function makeImage(input:ShareInput){
  const p=input.pass,img=await cover(p.capacity===2?2:1);
- const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1440;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo generar la imagen.');
+ const portrait=img.naturalHeight>img.naturalWidth*1.4;
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=portrait?1920:1440;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo generar la imagen.');
+ if(portrait){
+  const W=canvas.width,H=canvas.height,one=p.capacity!==2,mid=one?775:445,max=one?505:650;
+  ctx.drawImage(img,0,0,W,H);
+  const panelX=mid-max/2-12,panelY=one?82:120,panelH=one?720:980;
+  ctx.fillStyle=one?'#ffffffe6':'#f6fcffdc';ctx.fillRect(panelX,panelY,max+24,panelH);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const draw=(t:string,y:number,size:number,font='Georgia',color='#173b51')=>{ctx.fillStyle=color;fit(ctx,t,max,size,15,font);ctx.fillText(t,mid,y,max);};
+  draw('MIS XV AÑOS',panelY+42,27,'Arial','#205e78');
+  draw('Lizeth',panelY+124,90);
+  draw('16 · ENERO · 2027',panelY+191,29,'Arial','#205e78');
+  draw('RESERVADO PARA',panelY+253,22,'Arial','#205e78');
+  let nameSize=46,lines:string[]=[];do{ctx.font=nameSize+'px Georgia';lines=wrap(ctx,p.guest_name,max);if(lines.length<=3||nameSize<=20)break;nameSize-=2;}while(nameSize>=20);
+  ctx.fillStyle='#173b51';lines.forEach((line,i)=>ctx.fillText(line,mid,panelY+324+(i-(lines.length-1)/2)*(nameSize+2),max));
+  draw(String(p.capacity),panelY+440,100,'Georgia','#205e78');
+  draw(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',panelY+505,25,'Arial','#205e78');
+  draw('Jardín Los Arcos · 6:30 p. m.',panelY+559,27);
+  draw('Fecha límite de confirmación',panelY+607,25,'Arial','#205e78');
+  draw('5 de enero de 2027',panelY+641,30);
+  draw('CAZAMI STUDIO · C-44 / '+String(p.pass_number).padStart(3,'0'),panelY+687,18,'Arial','#205e78');
+  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.94));
+  return new File([blob],'pase-C44-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
+ }
  const W=1080,H=1440,mid=W/2,wine='#205e78',ink='#173b51',gold='#b79b65',blush=p.capacity===2;
  const paper=ctx.createRadialGradient(mid,650,100,mid,650,900);paper.addColorStop(0,'#fffdf8');paper.addColorStop(1,blush?'#c9e5eb':'#e2f2f5');ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
- if(img.naturalHeight>img.naturalWidth*1.4){ctx.drawImage(img,0,0,W,H);ctx.fillStyle='#ffffffc9';ctx.fillRect(160,80,760,1280);}
  const flower=(x:number,y:number,size:number,rotation:number)=>{const ratio=Math.min(size/img.naturalWidth,size/img.naturalHeight),w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.globalAlpha=.8;ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();};
- if(img.naturalHeight<=img.naturalWidth*1.4){flower(125,130,340,0);flower(955,1310,340,Math.PI);}
+ flower(125,130,340,0);flower(955,1310,340,Math.PI);
  ctx.strokeStyle=gold;ctx.lineWidth=2.5;ctx.strokeRect(33,33,W-66,H-66);ctx.lineWidth=1;ctx.strokeRect(46,46,W-92,H-92);
  ctx.textAlign='center';ctx.textBaseline='middle';
  const line=(y:number,half:number)=>{ctx.strokeStyle=gold;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(mid-half,y);ctx.lineTo(mid-17,y);ctx.moveTo(mid+17,y);ctx.lineTo(mid+half,y);ctx.stroke();ctx.fillStyle=gold;ctx.font='27px Georgia';ctx.fillText('✧',mid,y);};
