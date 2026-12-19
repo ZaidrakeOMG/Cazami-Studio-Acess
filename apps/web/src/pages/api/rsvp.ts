@@ -13,6 +13,8 @@ export const POST:APIRoute=async({request})=>{
  const sb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  let update=sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people);
  const now=Date.now();
+ // C-44: January 5 is inclusive in Torreón (UTC-06).
+ if(now>=Date.parse('2027-01-06T06:00:00Z'))update=update.neq('folio','C-44');
  // C-42: January 30, 2027 is inclusive in León (UTC-06).
  if(now>=Date.parse('2027-01-31T06:00:00Z'))update=update.neq('folio','C-42');
  if(now>=Date.parse('2027-01-11T06:00:00Z'))update=update.neq('folio','C-36');

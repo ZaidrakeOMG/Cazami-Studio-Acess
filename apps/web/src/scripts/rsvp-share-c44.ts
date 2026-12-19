@@ -6,19 +6,20 @@ const imageCache=new Map<number,Promise<HTMLImageElement>>();
 function cover(choice:number){
  const n=choice===2?2:1;
  let cached=imageCache.get(n);if(cached)return cached;
- const promise=new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se pudo cargar la fotografía del pase.'));img.src='/api/c44-photo?foto='+n+'&v=2';});
+ const promise=new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se pudo cargar la fotografía del pase.'));img.src='/api/c44-photo?foto='+n+'&v=3';});
  imageCache.set(n,promise);void promise.catch(()=>imageCache.delete(n));return promise;
 }
 export function preloadShareCovers(){void cover(1).catch(()=>{});void cover(2).catch(()=>{});}
 function fit(ctx:CanvasRenderingContext2D,text:string,max:number,start:number,min:number,font:string){let size=start;do{ctx.font=size+'px '+font;if(ctx.measureText(text).width<=max||size<=min)break;size-=2;}while(size>=min);}
 function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){const lines:string[]=[];let line='';for(const word of text.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>max){lines.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>max){lines.push(line);line='';}line+=char;}line+=' ';}if(line.trim())lines.push(line.trim());return lines;}
 async function makeImage(input:ShareInput){
- const p=input.pass,img=await cover(p.photo_choice);
+ const p=input.pass,img=await cover(p.capacity===2?2:1);
  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1440;const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo generar la imagen.');
- const W=1080,H=1440,mid=W/2,wine='#205e78',ink='#173b51',gold='#b79b65',blush=p.photo_choice===2;
+ const W=1080,H=1440,mid=W/2,wine='#205e78',ink='#173b51',gold='#b79b65',blush=p.capacity===2;
  const paper=ctx.createRadialGradient(mid,650,100,mid,650,900);paper.addColorStop(0,'#fffdf8');paper.addColorStop(1,blush?'#c9e5eb':'#e2f2f5');ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+ if(img.naturalHeight>img.naturalWidth*1.4){ctx.drawImage(img,0,0,W,H);ctx.fillStyle='#ffffffc9';ctx.fillRect(160,80,760,1280);}
  const flower=(x:number,y:number,size:number,rotation:number)=>{const ratio=Math.min(size/img.naturalWidth,size/img.naturalHeight),w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.globalAlpha=.8;ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();};
- flower(125,130,340,0);flower(955,1310,340,Math.PI);
+ if(img.naturalHeight<=img.naturalWidth*1.4){flower(125,130,340,0);flower(955,1310,340,Math.PI);}
  ctx.strokeStyle=gold;ctx.lineWidth=2.5;ctx.strokeRect(33,33,W-66,H-66);ctx.lineWidth=1;ctx.strokeRect(46,46,W-92,H-92);
  ctx.textAlign='center';ctx.textBaseline='middle';
  const line=(y:number,half:number)=>{ctx.strokeStyle=gold;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(mid-half,y);ctx.lineTo(mid-17,y);ctx.moveTo(mid+17,y);ctx.lineTo(mid+half,y);ctx.stroke();ctx.fillStyle=gold;ctx.font='27px Georgia';ctx.fillText('✧',mid,y);};
@@ -33,7 +34,7 @@ async function makeImage(input:ShareInput){
  ctx.fillStyle=wine;ctx.font='104px Georgia';ctx.fillText(String(p.capacity),mid,931);ctx.font='22px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',mid,1014);
  ctx.fillStyle=ink;ctx.font='32px Georgia';ctx.fillText('Sábado 16 de enero de 2027',mid,1113);ctx.font='29px Georgia';ctx.fillText('Jardín Los Arcos · 6:30 p. m.',mid,1158);
  ctx.fillStyle=wine;ctx.font='italic 30px Georgia';ctx.fillText('¡Me encantará celebrar contigo!',mid,1222);
- ctx.font='19px Arial';ctx.fillText('CONFIRMA TU ASISTENCIA EN EL ENLACE',mid,1283);
+ ctx.font='19px Arial';ctx.fillText('CONFIRMA TU ASISTENCIA ANTES DEL 6 DE ENERO',mid,1272);ctx.fillText('FECHA LÍMITE: 5 DE ENERO DE 2027',mid,1304);
  ctx.fillStyle=wine;ctx.font='18px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-44  /  '+String(p.pass_number).padStart(3,'0'),mid,1370);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.92));
  return new File([blob],'pase-C44-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
