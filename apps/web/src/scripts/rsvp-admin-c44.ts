@@ -22,7 +22,7 @@ function note(t:string){$('notice').textContent=t;}
 function val(f:HTMLFormElement,name:string){return String(new FormData(f).get(name)||'').trim();}
 function esc(x:unknown){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c));}
 function status(p:Pass){return !p.active?'Cancelado':p.confirmed===null?'Sin respuesta':p.confirmed===0?'No asistirán':p.confirmed+' asistirán';}
-function link(p:Pass){const u=new URL('/pase/'+p.token,'https://cazami-studio-access.vercel.app');if(p.folio==='C-44')u.searchParams.set('foto',String(p.capacity===2?2:1));return u.href;}
+function link(p:Pass){const u=new URL('/pase/'+p.token,'https://cazami-studio-access.vercel.app');if(p.folio==='C-44'){u.searchParams.set('foto',String(p.capacity===2?2:1));u.searchParams.set('v','7');}return u.href;}
 let sampleKey='',sampleSequence=0,sampleObjectUrl:string|undefined,sampleTimer:number|undefined;
 function updateSample(){
  if(active?.folio!=='C-44')return;
@@ -38,7 +38,7 @@ function updateSample(){
   sampleObjectUrl=URL.createObjectURL(file);image.src=sampleObjectUrl;image.hidden=false;status.textContent='';
  }catch(e){if(seq!==sampleSequence)return;sampleKey='';status.textContent=e instanceof Error?e.message:'No se pudo cargar el diseño.';}},120);
 }
-function message(p:Pass){return 'Tenemos una invitación especial para '+p.guest_name+' · '+active?.event_name+'. Tu pase reserva '+p.capacity+' '+(p.capacity===1?'lugar':'lugares')+'. Fecha límite de confirmación: 5 de enero de 2027. Confirma o actualiza tu asistencia en este enlace: '+link(p);}
+function message(p:Pass){return '¡Estás invitado a mis XV años! · Lizeth\n\nPase para: '+p.guest_name+'\n'+p.capacity+' '+(p.capacity===1?'lugar reservado':'lugares reservados')+'\nConfirma antes de que termine el 5 de enero de 2027.\n\nAbre tu pase aquí:\n'+link(p);}
 async function sharePass(p:Pass){if(!p.active)return;await preparePassShare({pass:p,url:link(p),message:message(p)});}
 function showLatest(p:Pass){const box=document.getElementById('createdPass');if(!box)return;$('createdGuest').textContent=p.guest_name+' · '+p.capacity+' lugares';box.hidden=false;}
 document.getElementById('createdPass')?.addEventListener('click',ev=>{const b=(ev.target as HTMLElement).closest<HTMLButtonElement>('[data-created]');const p=latestPass;if(!b||!p)return;void guard(async()=>{switch(b.dataset.created){case 'open':window.open(link(p),'_blank','noopener,noreferrer');break;case 'share':await sharePass(p);break;case 'later':$('createdPass').hidden=true;note('Pase guardado. Puedes compartirlo después desde Confirmaciones.');break;}})();});

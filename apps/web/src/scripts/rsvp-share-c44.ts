@@ -52,11 +52,11 @@ export async function preparePassShare(input:ShareInput){
   const native=byId<HTMLButtonElement>('nativeShare');
   const supported=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[jpg]});
   native.hidden=!supported;native.disabled=!supported;byId('linkOnlyShare').hidden=supported||typeof navigator.share!=='function';
-  message(supported?'Elige una aplicación para enviar la imagen y el enlace.':'Tu navegador no permite adjuntar archivos al menú de compartir. Descarga la imagen y adjúntala en tu aplicación; comparte el enlace por separado.');
+  message(supported?'Comparte la imagen y el enlace juntos o envía el enlace por WhatsApp con su vista previa.':'WhatsApp Web admite el envío del enlace con vista previa. Para enviar el JPG personalizado completo, descárgalo y adjúntalo en el chat, junto al enlace.');
  }catch(e){if(n!==generation)return;message(e instanceof Error?e.message:'No se pudo preparar la imagen.');byId('nativeShare').hidden=true;byId('linkOnlyShare').hidden=typeof navigator.share!=='function';}
 }
 export function bindPassShare(){
- const d=byId<HTMLDialogElement>('shareDialog');byId('closeShare').addEventListener('click',()=>d.close());d.addEventListener('close',()=>{if(!d.open)clear();});
+ const d=byId<HTMLDialogElement>('shareDialog');byId('copyPassMessage').addEventListener('click',async()=>{if(!current)return;try{await navigator.clipboard.writeText(current.message);message('Mensaje y enlace copiados. Pégalos en WhatsApp y deja que aparezca la vista previa antes de enviar.');}catch{message('No se pudo copiar. Usa el botón Enviar enlace por WhatsApp.');}});byId('closeShare').addEventListener('click',()=>d.close());d.addEventListener('close',()=>{if(!d.open)clear();});
  byId('nativeShare').addEventListener('click',async()=>{if(!file||!current)return;const data={files:[file],title:'Lizeth · Mis XV años · Pase digital',text:current.message};try{await navigator.share(data);message('El pase se entregó al menú de compartir. Completa el envío en la aplicación seleccionada.');}catch(e){if((e as Error).name!=='AbortError'){message('No se pudo adjuntar la imagen desde este navegador. Puedes descargarla y enviarla manualmente.');byId('linkOnlyShare').hidden=typeof navigator.share!=='function';}}});
  byId('linkOnlyShare').addEventListener('click',async()=>{if(!current||!navigator.share)return;try{await navigator.share({title:'Lizeth · Mis XV años · Pase digital',text:current.message});}catch(e){if((e as Error).name!=='AbortError')message('No se pudo abrir el menú de compartir.');}});
 }
