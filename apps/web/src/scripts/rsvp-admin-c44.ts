@@ -1,6 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import {buildPDF,downloadPDF} from './rsvp-reports-c37';
-import {preparePassShare,bindPassShare,preloadShareCovers} from './rsvp-share-c44';
+import {preparePassShare,bindPassShare,preloadShareCovers,renderPassPreview} from './rsvp-share-c44';
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const url=import.meta.env.PUBLIC_SUPABASE_URL,key=import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const sb=url&&key?createClient(url,key,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'implicit'}}):null;
@@ -22,9 +22,22 @@ function note(t:string){$('notice').textContent=t;}
 function val(f:HTMLFormElement,name:string){return String(new FormData(f).get(name)||'').trim();}
 function esc(x:unknown){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c));}
 function status(p:Pass){return !p.active?'Cancelado':p.confirmed===null?'Sin respuesta':p.confirmed===0?'No asistirán':p.confirmed+' asistirán';}
-const photoUrl=(choice:number)=>'/api/c44-photo?foto='+(choice===2?2:1)+'&v=4';
 function link(p:Pass){const u=new URL('/pase/'+p.token,'https://cazami-studio-access.vercel.app');if(p.folio==='C-44')u.searchParams.set('foto',String(p.capacity===2?2:1));return u.href;}
-function updateSample(){const quince=active?.folio==='C-44';$('photoPicker').hidden=true;$('sampleHero').hidden=!quince;$('sampleMonogram').hidden=true;const mono=document.querySelector<HTMLElement>('.sample .mono');if(mono)mono.hidden=!!quince;const img=$<HTMLImageElement>('samplePhoto');const src=photoUrl(Number(val(create,'capacity')));if(quince&&img.getAttribute('src')!==src)img.src=src;}
+let sampleKey='',sampleSequence=0,sampleObjectUrl:string|undefined,sampleTimer:number|undefined;
+function updateSample(){
+ if(active?.folio!=='C-44')return;
+ const capacity=val(create,'capacity')==='2'?2:1,guest=val(create,'guest')||'Invitado especial',key=capacity+'|'+guest;
+ if(sampleKey===key)return;sampleKey=key;const seq=++sampleSequence;
+ if(sampleTimer!==undefined)window.clearTimeout(sampleTimer);
+ const image=$<HTMLImageElement>('samplePhoto'),status=$('sampleStatus');
+ status.textContent='Preparando diseño…';image.hidden=true;
+ sampleTimer=window.setTimeout(async()=>{try{
+  const file=await renderPassPreview(guest,capacity);
+  if(seq!==sampleSequence)return;
+  if(sampleObjectUrl)URL.revokeObjectURL(sampleObjectUrl);
+  sampleObjectUrl=URL.createObjectURL(file);image.src=sampleObjectUrl;image.hidden=false;status.textContent='';
+ }catch(e){if(seq!==sampleSequence)return;sampleKey='';status.textContent=e instanceof Error?e.message:'No se pudo cargar el diseño.';}},120);
+}
 function message(p:Pass){return 'Tenemos una invitación especial para '+p.guest_name+' · '+active?.event_name+'. Tu pase reserva '+p.capacity+' '+(p.capacity===1?'lugar':'lugares')+'. Fecha límite de confirmación: 5 de enero de 2027. Confirma o actualiza tu asistencia en este enlace: '+link(p);}
 async function sharePass(p:Pass){if(!p.active)return;await preparePassShare({pass:p,url:link(p),message:message(p)});}
 function showLatest(p:Pass){const box=document.getElementById('createdPass');if(!box)return;$('createdGuest').textContent=p.guest_name+' · '+p.capacity+' lugares';box.hidden=false;}
@@ -44,8 +57,7 @@ async function loadPasses(quiet=false){
  if(!sb&&!privateAccess)return;const ticket=++seq;
  if(!quiet){$('workspace').hidden=!active;passes=[];render();}
  if(!active)return;
- $('sampleEvent').textContent=active.event_name;
- const mono=document.querySelector<HTMLElement>('.sample .mono');if(mono)mono.textContent=active.folio==='C-44'?'L · XV':'CAZAMI';updateSample();
+ updateSample();
  const rows:Pass[]=[];for(let start=0;;start+=500){const {data,error}=privateAccess?await privateRequest('list',{start}):await sb!.from('cazami_rsvp_passes').select('id,folio,pass_number,guest_name,capacity,confirmed,confirmed_at,token,active,photo_choice').eq('folio',selected).order('pass_number').range(start,start+499);if(ticket!==seq)return;if(error)throw error;rows.push(...(data||[]) as Pass[]);if(!data||data.length<500)break;}
  if(ticket!==seq)return;$('lastSync').textContent='Actualizado: '+new Date().toLocaleString('es-MX');if(quiet&&JSON.stringify(rows)===JSON.stringify(passes))return;passes=rows;render();
 }
@@ -73,7 +85,7 @@ function preview(){
 }
 function guard(fn:()=>Promise<void>){return async()=>{try{await fn();}catch(e){note('Error: '+(e instanceof Error?e.message:String((e as any)?.message||e)));}};}
 $('reload').addEventListener('click',guard(async()=>{await reload();if(active)note('Lista actualizada.');}));
-create.addEventListener('input',()=>{$('sampleGuest').textContent=val(create,'guest')||'Invitado especial';const n=val(create,'capacity')||'0';$('sampleCapacity').textContent=n;updateSample();});
+create.addEventListener('input',updateSample);create.addEventListener('change',updateSample);
 create.addEventListener('submit',async e=>{e.preventDefault();if((!sb&&!privateAccess)||!active)return;const b=create.querySelector('button')!;b.disabled=true;await guard(async()=>{const n=Number(val(create,'capacity'));if(!Number.isInteger(n)||n<1||n>2)throw Error('Solo se permiten 1 o 2 pases.');const photo=n===2?2:1;const {data,error}=privateAccess?await privateRequest('create',{guest:val(create,'guest'),capacity:n,photo}):await sb!.from('cazami_rsvp_passes').insert({folio:selected,guest_name:val(create,'guest'),capacity:n,photo_choice:photo}).select('id,folio,pass_number,guest_name,capacity,confirmed,confirmed_at,token,active,photo_choice').single();if(error)throw error;latestPass=data as Pass;++seq;passes=[...passes.filter(p=>p.id!==latestPass!.id),latestPass];render();showLatest(latestPass);create.reset();create.dispatchEvent(new Event('input'));note('Pase '+data.pass_number+' guardado. Compártelo ahora o después.');await loadPasses(true);})() ;b.disabled=false;});
 $('search').addEventListener('input',render);$('filter').addEventListener('change',render);
 $('list').addEventListener('click',async ev=>{const b=(ev.target as HTMLElement).closest<HTMLButtonElement>('[data-act]'),p=passes.find(x=>x.id===b?.dataset.id);if(!b||!p||!p.active)return;await guard(async()=>{switch(b.dataset.act){case 'open':window.open(link(p),'_blank','noopener,noreferrer');break;case 'share':await sharePass(p);break;case 'cancel':if((!sb&&!privateAccess)||!confirm('¿Cancelar este pase? Su liga dejará de funcionar.'))return;{const {error}=privateAccess?await privateRequest('cancel',{id:p.id}):await sb!.from('cazami_rsvp_passes').update({active:false}).eq('id',p.id).eq('folio',selected);if(error)throw error;if(latestPass?.id===p.id){latestPass=undefined;const box=document.getElementById('createdPass');if(box)box.hidden=true;}await loadPasses();note('Pase cancelado.');}break;}})();});
