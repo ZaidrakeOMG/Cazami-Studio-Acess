@@ -16,11 +16,11 @@ export function preloadShareCovers(){void cover(1).catch(()=>{});void cover(2).c
 function fit(ctx:CanvasRenderingContext2D,text:string,max:number,start:number,min:number,font:string){let size=start;do{ctx.font=font.startsWith('italic ')?'italic '+size+'px '+font.slice(7):size+'px '+font;if(ctx.measureText(text).width<=max||size<=min)break;size-=2;}while(size>=min);}
 function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){const lines:string[]=[];let line='';for(const word of text.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>max){lines.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>max){lines.push(line);line='';}line+=char;}line+=' ';}if(line.trim())lines.push(line.trim());return lines;}
 async function makeImage(input:ShareInput){
- const p=input.pass,img=await cover(p.capacity===2?2:1);
+ const p=input.pass,img=await cover(p.capacity>=2?2:1);
  if(img.naturalHeight<img.naturalWidth*1.4)throw Error('No se pudo cargar el fondo vertical del pase.');
  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo generar la imagen.');
- const W=1080,H=1920,one=p.capacity!==2,mid=one?790:455,max=one?490:680;
+ const W=1080,H=1920,one=p.capacity===1,mid=one?790:455,max=one?490:680;
  ctx.drawImage(img,0,0,W,H);
  ctx.textAlign='center';ctx.textBaseline='middle';
  const draw=(t:string,y:number,size:number,font='Georgia',color='#153b54')=>{ctx.fillStyle=color;fit(ctx,t,max,size,15,font);ctx.fillText(t,mid,y,max);};
@@ -40,7 +40,7 @@ async function makeImage(input:ShareInput){
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.94));
  return new File([blob],'pase-C44-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
 }
-export function renderPassPreview(guest:string,capacity:1|2){return makeImage({pass:{id:'preview',guest_name:guest,capacity,pass_number:0,photo_choice:capacity},url:'',message:''});}
+export function renderPassPreview(guest:string,capacity:number){return makeImage({pass:{id:'preview',guest_name:guest,capacity,pass_number:0,photo_choice:capacity>=2?2:1},url:'',message:''});}
 function clear(){generation++;current=undefined;file=undefined;clipboardPng=undefined;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=undefined;byId<HTMLImageElement>('shareImage').removeAttribute('src');byId<HTMLAnchorElement>('saveShareImage').removeAttribute('href');}
 function message(t:string){byId('shareStatus').textContent=t;}
 export async function preparePassShare(input:ShareInput){

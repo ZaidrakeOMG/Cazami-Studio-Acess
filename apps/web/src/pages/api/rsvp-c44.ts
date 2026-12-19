@@ -42,8 +42,8 @@ export const POST:APIRoute=async({request,url})=>{
     result=await db.from('cazami_rsvp_passes').select(columns).eq('folio',folio).order('pass_number').range(start,start+499);break;}
    case 'create':{
     const guest=typeof body.guest==='string'?body.guest.trim():'',capacity=body.capacity;
-    if(!guest||guest.length>160||!Number.isInteger(capacity)||capacity<1||capacity>2)return json({error:'Datos del pase inválidos.'},400);
-    result=await db.from('cazami_rsvp_passes').insert({folio,guest_name:guest,capacity,photo_choice:capacity===2?2:1}).select(columns).single();break;}
+    if(!guest||guest.length>160||!Number.isInteger(capacity)||capacity<1||capacity>1000)return json({error:'Datos del pase inválidos.'},400);
+    result=await db.from('cazami_rsvp_passes').insert({folio,guest_name:guest,capacity,photo_choice:capacity>=2?2:1}).select(columns).single();break;}
    case 'cancel':{
     if(typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id))return json({error:'Pase inválido.'},400);
     const changes={active:false};
