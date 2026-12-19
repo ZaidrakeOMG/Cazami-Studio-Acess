@@ -1,4 +1,4 @@
-type SharePass={id:string,guest_name:string,capacity:number,pass_number:number,photo_choice:1|2};
+type SharePass={id:string,guest_name:string,capacity:number,pass_number:number,photo_choice:1|2,finalized?:boolean};
 type ShareInput={pass:SharePass,url:string,message:string};
 const byId=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 let current:ShareInput|undefined,file:File|undefined,objectUrl:string|undefined,generation=0;
@@ -31,14 +31,14 @@ async function makeImage(input:ShareInput){
  draw('RESERVADO PARA',top+245,25,'Arial','#205e78');
  let nameSize=50,lines:string[]=[];do{ctx.font=nameSize+'px Georgia';lines=wrap(ctx,p.guest_name,max);if(lines.length<=3||nameSize<=20)break;nameSize-=2;}while(nameSize>=20);
  ctx.fillStyle='#153b54';lines.forEach((line,k)=>ctx.fillText(line,mid,top+315+(k-(lines.length-1)/2)*(nameSize+2),max));
- draw(String(p.capacity),top+(one?430:455),one?118:220,'Georgia','#205e78');
- draw(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',top+(one?510:585),27,'Arial','#205e78');
+ draw(p.finalized?p.capacity+'/'+p.capacity:String(p.capacity),top+(one?430:455),one?118:220,'Georgia','#205e78');
+ draw(p.finalized?(p.capacity===1?'PERSONA CONFIRMADA':'PERSONAS CONFIRMADAS'):(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS'),top+(one?510:585),27,'Arial','#205e78');
  draw('Jardín Los Arcos · 6:30 p. m.',top+(one?568:643),29);
- draw('Fecha límite de confirmación',top+(one?622:697),25,'Arial','#205e78');
- draw('5 de enero de 2027',top+(one?662:737),32);
+ draw(p.finalized?'PASE DEFINITIVO':'Fecha límite de confirmación',top+(one?622:697),25,'Arial','#205e78');
+ draw(p.finalized?'Asistencia confirmada':'5 de enero de 2027',top+(one?662:737),32);
  draw('CAZAMI STUDIO'+(p.pass_number?' · C-44 / '+String(p.pass_number).padStart(3,'0'):''),top+(one?715:790),20,'Arial','#205e78');
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.94));
- return new File([blob],'pase-C44-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
+ return new File([blob],'pase-C44-'+String(p.pass_number).padStart(3,'0')+(p.finalized?'-confirmado':'')+'.jpg',{type:'image/jpeg'});
 }
 export function renderPassPreview(guest:string,capacity:number){return makeImage({pass:{id:'preview',guest_name:guest,capacity,pass_number:0,photo_choice:capacity>=2?2:1},url:'',message:''});}
 function clear(){generation++;current=undefined;file=undefined;clipboardPng=undefined;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=undefined;byId<HTMLImageElement>('shareImage').removeAttribute('src');byId<HTMLAnchorElement>('saveShareImage').removeAttribute('href');}

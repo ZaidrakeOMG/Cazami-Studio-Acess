@@ -11,7 +11,10 @@ export const POST:APIRoute=async({request})=>{
  const url=import.meta.env.PUBLIC_SUPABASE_URL,key=import.meta.env.SUPABASE_SECRET_KEY;
  if(!url||!key)return json({error:'Servicio no configurado'},503);
  const sb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
- let update=sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people);
+ const c44=await sb.rpc('cazami_c44_guest_response',{p_token:token,p_people:people});
+ if(c44.error)return json({error:'No se pudo procesar la confirmación'},503);
+ if(c44.data!==null){if(c44.data.error)return json({error:c44.data.error},400);return json(c44.data);}
+ let update=sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people).neq('folio','C-44');
  const now=Date.now();
  // C-44: January 5 is inclusive in Torreón (UTC-06).
  if(now>=Date.parse('2027-01-06T06:00:00Z'))update=update.neq('folio','C-44');

@@ -4,7 +4,7 @@ import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 export const prerender=false;
 const folio='C-44';
 const same=(a:string,b:string)=>timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
-const columns='id,folio,pass_number,guest_name,capacity,confirmed,confirmed_at,token,active,photo_choice';
+const columns='id,folio,pass_number,guest_name,capacity,confirmed,confirmed_at,token,active,photo_choice,c44_finalized_at,c44_requested,c44_request_status,c44_requested_at';
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 export const POST:APIRoute=async({request,url})=>{
  const origin=request.headers.get('origin');
@@ -44,6 +44,15 @@ export const POST:APIRoute=async({request,url})=>{
     const guest=typeof body.guest==='string'?body.guest.trim():'',capacity=body.capacity;
     if(!guest||guest.length>160||!Number.isInteger(capacity)||capacity<1||capacity>1000)return json({error:'Datos del pase inválidos.'},400);
     result=await db.from('cazami_rsvp_passes').insert({folio,guest_name:guest,capacity,photo_choice:capacity>=2?2:1}).select(columns).single();break;}
+   case 'finalize':
+   case 'approve':
+   case 'reject':{
+    if(typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id)||!Number.isInteger(body.expected)||body.expected<0||body.expected>1000)return json({error:'Datos inválidos.'},400);
+    if(body.action!=='finalize'&&(typeof body.request_at!=='string'||!Number.isFinite(Date.parse(body.request_at))))return json({error:'Solicitud inválida.'},400);
+    const res=await db.rpc('cazami_c44_manage',{p_id:body.id,p_action:body.action,p_expected:body.expected,p_request_at:body.action==='finalize'?null:body.request_at});
+    if(res.error)return json({error:'No se pudo completar la operación.'},500);
+    if(res.data?.error)return json({error:res.data.error},409);
+    return json({data:res.data});}
    case 'cancel':{
     if(typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id))return json({error:'Pase inválido.'},400);
     const changes={active:false};
