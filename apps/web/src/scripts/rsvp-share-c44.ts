@@ -28,12 +28,12 @@ async function makeImage(input:ShareInput){
  draw('RESERVADO PARA',top+245,25,'Arial','#205e78');
  let nameSize=50,lines:string[]=[];do{ctx.font=nameSize+'px Georgia';lines=wrap(ctx,p.guest_name,max);if(lines.length<=3||nameSize<=20)break;nameSize-=2;}while(nameSize>=20);
  ctx.fillStyle='#153b54';lines.forEach((line,k)=>ctx.fillText(line,mid,top+315+(k-(lines.length-1)/2)*(nameSize+2),max));
- draw(String(p.capacity),top+430,118,'Georgia','#205e78');
- draw(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',top+510,27,'Arial','#205e78');
- draw('Jardín Los Arcos · 6:30 p. m.',top+568,29);
- draw('Fecha límite de confirmación',top+622,25,'Arial','#205e78');
- draw('5 de enero de 2027',top+662,32);
- draw('CAZAMI STUDIO'+(p.pass_number?' · C-44 / '+String(p.pass_number).padStart(3,'0'):''),top+715,20,'Arial','#205e78');
+ draw(String(p.capacity),top+(one?430:455),one?118:220,'Georgia','#205e78');
+ draw(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',top+(one?510:585),27,'Arial','#205e78');
+ draw('Jardín Los Arcos · 6:30 p. m.',top+(one?568:643),29);
+ draw('Fecha límite de confirmación',top+(one?622:697),25,'Arial','#205e78');
+ draw('5 de enero de 2027',top+(one?662:737),32);
+ draw('CAZAMI STUDIO'+(p.pass_number?' · C-44 / '+String(p.pass_number).padStart(3,'0'):''),top+(one?715:790),20,'Arial','#205e78');
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.94));
  return new File([blob],'pase-C44-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
 }
