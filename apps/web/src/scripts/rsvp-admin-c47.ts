@@ -1,3 +1,4 @@
+import { C47_RSVP_LABEL } from '../lib/c47-rsvp';
 import {createClient} from '@supabase/supabase-js';
 import {buildPDF,downloadPDF} from './rsvp-reports-c37';
 import {preparePassShare,bindPassShare,preloadShareCovers} from './rsvp-share-c47';
@@ -25,7 +26,7 @@ function status(p:Pass){return !p.active?'Cancelado':p.confirmed===null?'Sin res
 const photoUrl=(choice:number)=>'/c47/portada-'+(choice===2?2:1)+'.webp';
 function link(p:Pass){const u=new URL('/pase/'+p.token,'https://cazami-studio-access.vercel.app');if(p.folio==='C-47')u.searchParams.set('foto',String(p.photo_choice||1));return u.href;}
 function updateSample(){const quince=active?.folio==='C-47';$('photoPicker').hidden=!quince;$('sampleHero').hidden=!quince;$('sampleMonogram').hidden=!quince;const mono=document.querySelector<HTMLElement>('.sample .mono');if(mono)mono.hidden=!!quince;const img=$<HTMLImageElement>('samplePhoto');const src=photoUrl(Number(val(create,'photo_choice')));if(quince&&img.getAttribute('src')!==src)img.src=src;}
-function message(p:Pass){return 'Tenemos una invitación especial para '+p.guest_name+' · '+active?.event_name+'. Tu pase reserva '+p.capacity+' '+(p.capacity===1?'lugar':'lugares')+'. Confirma o actualiza tu asistencia en este enlace: '+link(p);}
+function message(p:Pass){return 'Tenemos una invitación especial para '+p.guest_name+' · '+active?.event_name+'. Tu pase reserva '+p.capacity+' '+(p.capacity===1?'lugar':'lugares')+'. Confirma o actualiza tu asistencia hasta el '+C47_RSVP_LABEL+' en este enlace: '+link(p);}
 async function sharePass(p:Pass){if(!p.active)return;await preparePassShare({pass:p,url:link(p),message:message(p)});}
 function showLatest(p:Pass){const box=document.getElementById('createdPass');if(!box)return;$('createdGuest').textContent=p.guest_name+' · '+p.capacity+' lugares';box.hidden=false;}
 document.getElementById('createdPass')?.addEventListener('click',ev=>{const b=(ev.target as HTMLElement).closest<HTMLButtonElement>('[data-created]');const p=latestPass;if(!b||!p)return;void guard(async()=>{switch(b.dataset.created){case 'open':window.open(link(p),'_blank','noopener,noreferrer');break;case 'share':await sharePass(p);break;case 'later':$('createdPass').hidden=true;note('Pase guardado. Puedes compartirlo después desde Confirmaciones.');break;}})();});

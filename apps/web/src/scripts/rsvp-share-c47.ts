@@ -1,3 +1,4 @@
+import { C47_RSVP_LABEL } from '../lib/c47-rsvp';
 type SharePass={id:string,guest_name:string,capacity:number,pass_number:number,photo_choice:1|2};
 type ShareInput={pass:SharePass,url:string,message:string};
 const byId=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -26,7 +27,7 @@ async function makeImage(input:ShareInput){
  ctx.fillStyle='#ffffff';const gap=Math.min(nameSize+5,125/Math.max(1,names.length));names.forEach((name,i)=>ctx.fillText(name,mid,796+(i-(names.length-1)/2)*gap));
  const metal=ctx.createLinearGradient(0,860,W,1050);metal.addColorStop(0,'#987438');metal.addColorStop(.5,'#fff0b8');metal.addColorStop(1,'#ab8548');ctx.fillStyle=metal;ctx.font='124px Georgia';ctx.fillText(String(p.capacity),mid,955);ctx.font='23px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',mid,1040);
  ctx.fillStyle='#f9ebce';ctx.font='34px Georgia';ctx.fillText('Sábado 9 de enero de 2027',mid,1130);ctx.font='28px Georgia';ctx.fillText('Salón Maria Bonita · 9:00 PM',mid,1182);
- ctx.fillStyle='#d6ba84';ctx.font='22px Arial';ctx.fillText('CONFIRMA TU ASISTENCIA EN EL ENLACE',mid,1270);ctx.font='18px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-47 / '+String(p.pass_number).padStart(3,'0'),mid,1375);
+ ctx.fillStyle='#d6ba84';ctx.font='22px Arial';ctx.fillText('CONFIRMA TU ASISTENCIA HASTA EL',mid,1245);ctx.fillStyle='#f7e4b2';ctx.font='35px Georgia';ctx.fillText(C47_RSVP_LABEL.toLocaleUpperCase('es-MX'),mid,1292);ctx.fillStyle='#d6ba84';ctx.font='18px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-47 / '+String(p.pass_number).padStart(3,'0'),mid,1375);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.92));
  return new File([blob],'pase-C47-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
 }
