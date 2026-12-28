@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
+import { c48RsvpClosed } from '../../lib/c48-rsvp';
 import { c47RsvpClosed } from '../../lib/c47-rsvp';
 export const prerender=false;
 const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Robots-Tag':'noindex,nofollow'}});
@@ -19,6 +20,8 @@ export const POST:APIRoute=async({request})=>{
  const now=Date.now();
  // C-47: January 7 is inclusive in Ciudad Juárez.
  if(c47RsvpClosed(now))update=update.neq('folio','C-47');
+ // C-48: November 18 is inclusive in Sabinas Hidalgo, Nuevo León.
+ if(c48RsvpClosed(now))update=update.neq('folio','C-48');
  // C-44: January 5 is inclusive in Torreón (UTC-06).
  if(now>=Date.parse('2027-01-06T06:00:00Z'))update=update.neq('folio','C-44');
  // C-42: January 30, 2027 is inclusive in León (UTC-06).

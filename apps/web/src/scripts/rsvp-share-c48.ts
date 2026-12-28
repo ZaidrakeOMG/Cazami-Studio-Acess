@@ -1,3 +1,4 @@
+import {C48_RSVP_LABEL} from '../lib/c48-rsvp';
 import {c48Photo,c48PhotoUrl} from '../lib/c48-photos';
 type SharePass={id:string,guest_name:string,capacity:number,pass_number:number,photo_choice:number};
 type ShareInput={pass:SharePass,url:string,message:string};
@@ -29,7 +30,7 @@ async function makeImage(input:ShareInput){
  ctx.fillStyle='#ffffff';const gap=Math.min(nameSize+5,125/Math.max(1,names.length));names.forEach((name,i)=>ctx.fillText(name,mid,796+(i-(names.length-1)/2)*gap));
  const metal=ctx.createLinearGradient(0,860,W,1050);metal.addColorStop(0,'#987438');metal.addColorStop(.5,'#fff0b8');metal.addColorStop(1,'#ab8548');ctx.fillStyle=metal;ctx.font='124px Georgia';ctx.fillText(String(p.capacity),mid,955);ctx.font='23px Arial';ctx.fillText(p.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS',mid,1040);
  ctx.fillStyle='#f9ebce';ctx.font='34px Georgia';ctx.fillText('Sábado 18 de diciembre de 2027',mid,1130);ctx.font='28px Georgia';ctx.fillText('Salón y quinta MARIO’S · 8:00 PM',mid,1182);
- ctx.fillStyle='#d6ba84';ctx.font='22px Arial';ctx.fillText('CONFIRMA TU ASISTENCIA EN TU PASE',mid,1245);ctx.fillStyle='#f7e4b2';ctx.font='35px Georgia';ctx.fillText('Formal vaquero',mid,1292);ctx.fillStyle='#d6ba84';ctx.font='18px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-48 / '+String(p.pass_number).padStart(3,'0'),mid,1375);
+ ctx.fillStyle='#d6ba84';ctx.font='22px Arial';ctx.fillText('FECHA LÍMITE DE CONFIRMACIÓN',mid,1228);ctx.fillStyle='#f7e4b2';ctx.font='28px Georgia';ctx.fillText(C48_RSVP_LABEL,mid,1265);ctx.font='30px Georgia';ctx.fillText('Formal vaquero',mid,1310);ctx.fillStyle='#d6ba84';ctx.font='18px Arial';ctx.fillText('CAZAMI STUDIO  ·  C-48 / '+String(p.pass_number).padStart(3,'0'),mid,1375);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo exportar el pase.')),'image/jpeg',.92));
  const jpg=new File([blob],'pase-C48-'+String(p.pass_number).padStart(3,'0')+'.jpg',{type:'image/jpeg'});
  const png=canCopyImage()?new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo copiar la imagen.')),'image/png')):undefined;
