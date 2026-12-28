@@ -1,4 +1,5 @@
 import type {APIRoute} from 'astro';
+import {isC48Photo} from '../../lib/c48-photos';
 import {createClient} from '@supabase/supabase-js';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 export const prerender=false;
@@ -45,12 +46,12 @@ export const POST:APIRoute=async({request,url})=>{
     result=await db.from('cazami_rsvp_passes').select(columns).eq('folio',folio).order('pass_number').range(start,start+499);break;}
    case 'create':{
     const guest=typeof body.guest==='string'?body.guest.trim():'',capacity=body.capacity,photo=body.photo;
-    if(!guest||guest.length>160||!Number.isInteger(capacity)||capacity<1||capacity>1000||![1,2].includes(photo))return json({error:'Datos del pase inválidos.'},400);
+    if(!guest||guest.length>160||!Number.isInteger(capacity)||capacity<1||capacity>1000||!isC48Photo(photo))return json({error:'Datos del pase inválidos.'},400);
     result=await db.from('cazami_rsvp_passes').insert({folio,guest_name:guest,capacity,photo_choice:photo}).select(columns).single();break;}
    case 'photo':
    case 'cancel':{
     if(typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id))return json({error:'Pase inválido.'},400);
-    if(body.action==='photo'&&![1,2].includes(body.photo))return json({error:'Fotografía inválida.'},400);
+    if(body.action==='photo'&&!isC48Photo(body.photo))return json({error:'Fotografía inválida.'},400);
     const changes=body.action==='cancel'?{active:false}:{photo_choice:body.photo};
     result=await db.from('cazami_rsvp_passes').update(changes).eq('id',body.id).eq('folio',folio).eq('active',true).select('id').maybeSingle();
     if(!result.error&&!result.data)return json({error:'Pase no disponible.'},404);break;}
