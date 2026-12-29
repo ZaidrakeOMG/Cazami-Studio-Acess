@@ -24,12 +24,15 @@ export const POST:APIRoute=async({request,url})=>{
   const sign=(value:string)=>createHmac('sha256',key).update('C-49:'+pin+':'+value).digest('base64url');
   if(body.action==='login'){
    const ip=(request.headers.get('x-vercel-forwarded-for')||request.headers.get('x-real-ip')||'unknown').split(',')[0].trim();
-   // Scope lockouts to this event, IP and current PIN. A PIN rotation invalidates the old attempt buckets.\n   const bucket=createHmac('sha256',key).update('C-49:login:v2:'+pin+':'+ip).digest('hex');
+   // Scope lockouts to this event, IP and current PIN. A PIN rotation invalidates the old attempt buckets.
+   const bucket=createHmac('sha256',key).update('C-49:login:v2:'+pin+':'+ip).digest('hex');
    const limit=await db.rpc('cazami_c26_login_attempt',{p_bucket:bucket});
    if(limit.error)return json({error:'No se pudo verificar el acceso.'},503);
    if(limit.data!==true)return json({error:'Demasiados intentos. Intenta en 15 minutos.'},429);
    if(typeof body.username!=='string'||typeof body.password!=='string'||body.username.length>20||body.password.length>64||body.username.trim().toUpperCase()!=='C-49'||!same(body.password,pin))return json({error:'Usuario o contraseña incorrectos.'},401);
-   // Successful authentication clears only this event/IP/PIN bucket. Failed guesses remain limited.\n   await db.from('cazami_c26_login_limits').delete().eq('bucket',bucket);\n   const expiry=String(Date.now()+7*24*60*60*1000);
+   // Successful authentication clears only this event/IP/PIN bucket. Failed guesses remain limited.
+   try { await db.from('cazami_c26_login_limits').delete().eq('bucket',bucket); } catch { /* the cleanup cannot prevent a valid login */ }
+   const expiry=String(Date.now()+7*24*60*60*1000);
    return json({data:expiry+'.'+sign(expiry)});
   }
   const token=request.headers.get('x-event-access')||'';
