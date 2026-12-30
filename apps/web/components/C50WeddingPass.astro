@@ -1,0 +1,47 @@
+---
+import {c50PhotoUrl} from '../lib/c50-photos';
+const {pass,event,token,date,photoChoice}=Astro.props;
+const n=String(pass.pass_number).padStart(3,'0');
+---
+<article class="champagne-pass">
+<header><span>CAZAMI STUDIO · PASE DIGITAL</span><span>C-50 / {n}</span></header>
+<section class="invitation" style={`--art: url('${c50PhotoUrl(photoChoice)}')`}>
+ <div class="invite-paper">
+  <p class="eyebrow">NUESTRA BODA</p>
+  <div class="monogram" aria-hidden="true">Z<span>&amp;</span>J</div>
+  <h1>Zuly <em>&amp;</em> Jonatan</h1>
+  <p class="date-line">01 · 05 · 2027</p>
+  <div class="ornament" aria-hidden="true">✧</div>
+  <p class="eyebrow">RESERVADO PARA</p>
+  <h2>{pass.guest_name}</h2>
+  <div class="number">{pass.capacity}</div>
+  <p class="eyebrow">{pass.capacity===1?'LUGAR RESERVADO':'LUGARES RESERVADOS'}</p>
+  <div class="ornament" aria-hidden="true">✧</div>
+  <p class="event-date">{date} · 7:00 p. m.</p>
+  <h3>Vintage Ámbar</h3>
+  <p>Calle Mariano Arista #919,<br/>cruz con Calzada Madero.</p>
+  <p class="small-info">Vestimenta semiformal · Solo adultos</p>
+ </div>
+</section>
+<section class="response">
+ <p class="eyebrow">CONFIRMACIÓN DE ASISTENCIA</p>
+ <h2>¿Nos acompañas?</h2>
+ <p>Elige cuántas personas asistirán, incluyéndote.</p>
+ <form id="confirm" data-id={token}>
+ <label for="people">Número de asistentes</label>
+ <select id="people" required><option disabled value="" selected={pass.confirmed===null}>Seleccionar</option>{Array.from({length:pass.capacity+1},(_,i)=><option value={i} selected={pass.confirmed===i}>{i===0?'No asistiré':i+' '+(i===1?'persona':'personas')}</option>)}</select>
+ <button type="submit">{pass.confirmed===null?'Confirmar asistencia':'Actualizar asistencia'}</button>
+ <p id="message" role="status">{pass.confirmed===null?'':pass.confirmed===0?'No asistirán.':'Confirmados: '+pass.confirmed+' de '+pass.capacity}</p>
+ </form>
+ {event.invitation_url&&<a class="inv" href={event.invitation_url} rel="noreferrer">Ver invitación completa ↗</a>}
+ <p class="thanks">El comienzo de nuestra historia.</p>
+</section>
+<footer>CAZAMI STUDIO · C-50 · PASE {n}</footer>
+</article>
+<style>
+.champagne-pass{width:100%;max-width:520px;margin:auto;background:#f9f4ea;color:#51422e;border:1px solid #cfb995;border-radius:20px;overflow:hidden;box-shadow:0 16px 65px #69523220;font-family:Montserrat,system-ui,sans-serif;text-align:center}
+.champagne-pass *{box-sizing:border-box}header,footer{display:flex;justify-content:space-between;gap:9px;font-size:9px;font-weight:600;letter-spacing:.12em;padding:14px 16px;color:#695231;background:#f1e7d6}footer{justify-content:center}
+.invitation{padding:30px 24px;background:var(--art) center/cover;position:relative}.invite-paper{max-width:430px;margin:auto;padding:30px 22px 25px;background:linear-gradient(145deg,#fffaf0ed,#f8f0e1e8);border:1px solid #bfa77b;outline:1px solid #d9c8a8;outline-offset:5px;box-shadow:0 12px 35px #59462d1a}
+.eyebrow{font-size:10px;letter-spacing:.18em;font-weight:600;color:#826b49;line-height:1.5;margin:9px 0}.monogram{width:78px;height:78px;border:1px solid #b3a07c;border-radius:50%;display:grid;place-content:center;display:flex;align-items:center;justify-content:center;margin:18px auto;font:italic 36px Georgia;color:#8b6b40}.monogram span{font-size:19px;margin:0 1px}
+h1,h2,h3,.thanks{font:500 40px/1.1 'Cormorant Garamond',Georgia,serif;margin:8px 0;overflow-wrap:anywhere}h1{font-size:clamp(37px,9vw,61px)}h1 em{font-weight:400;color:#b2935c;font-size:.73em}.date-line{font-size:12px;letter-spacing:.2em;color:#755e40}.ornament{margin:16px 0;color:#a58a57;font-size:24px;display:flex;align-items:center;justify-content:center;gap:10px}.ornament:before,.ornament:after{content:'';height:1px;width:30%;background:linear-gradient(90deg,transparent,#bca87f)}.ornament:after{transform:scaleX(-1)}h2{font-size:clamp(31px,7vw,44px)}h3{font-size:28px}.number{font:500 clamp(64px,19vw,96px)/1 'Cormorant Garamond',Georgia,serif;color:#997c4d;margin:9px 0}.event-date{text-transform:capitalize;font-weight:600}p{font-size:13px;line-height:1.65;margin:8px 0}.small-info{font-size:11px;color:#725c42}.response{padding:28px 24px}.response h2{font-size:38px}form{margin:20px 0 12px}label{font-size:13px;font-weight:650}select,button,.inv{display:block;width:100%;min-height:48px;font:inherit;font-size:16px;padding:12px;margin:12px auto;border:1px solid #c6ad84;border-radius:8px;color:#4c3d2b;background:#fffaf3}button{background:#806345;color:#fffaf0;font-weight:650;cursor:pointer}button:disabled{opacity:.6}.inv{text-decoration:none;font-size:14px;margin-top:18px}.thanks{font-size:29px;font-style:italic;color:#866a45;margin-top:24px}#message{font-size:13px;font-weight:650;color:#6b5a3b}#message:empty{display:none}@media(max-width:370px){.invitation{padding:21px 14px}.invite-paper{padding:23px 13px}.response{padding-inline:17px}}
+</style>
