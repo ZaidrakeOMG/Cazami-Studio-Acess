@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
+import { c52RsvpClosed } from '../../lib/c52-rsvp';
 import { c49RsvpClosed } from '../../lib/c49-rsvp';
 import { c48RsvpClosed } from '../../lib/c48-rsvp';
 import { c47RsvpClosed } from '../../lib/c47-rsvp';
@@ -19,6 +20,8 @@ export const POST:APIRoute=async({request})=>{
  if(c44.data!==null){if(c44.data.error)return json({error:c44.data.error},400);return json(c44.data);}
  let update=sb.from('cazami_rsvp_passes').update({confirmed:people,confirmed_at:new Date().toISOString()}).eq('token',token).eq('active',true).gte('capacity',people).neq('folio','C-44');
  const now=Date.now();
+ // C-52: 3 de abril inclusive, Torreón.
+ if(c52RsvpClosed(now))update=update.neq('folio','C-52');
  // C-47: January 7 is inclusive in Ciudad Juárez.
  if(c47RsvpClosed(now))update=update.neq('folio','C-47');
  // C-48: November 18 is inclusive in Sabinas Hidalgo, Nuevo León.
